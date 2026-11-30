@@ -7,8 +7,20 @@
 generated, screenshotted and merged automatically. Every design it has ever
 worn stays online at its own URL. Newest first.
 
-**19 designs** ·
+**20 designs** ·
 [Browse them live](https://tayles.co.uk/designs)
+
+---
+
+## Shadowbox
+
+30 November 2026 · `shadowbox`
+
+A papercut diorama in a deep box — six sheets of hand-cut card in an ombré dusk, from peach mountains to aubergine pines, with the name cut from white card and tucked between them. The lamp behind the box follows the cursor and swings every cast shadow.
+
+[![Shadowbox](src/designs/shadowbox/screenshot.webp)](src/designs/shadowbox/)
+
+[Live](https://tayles.co.uk/designs/shadowbox) · [Source](src/designs/shadowbox/index.astro) · `papercut` `diorama` `ombre` `dusk` `svg` `soft-serif` `lighting` `cursor`
 
 ---
 
