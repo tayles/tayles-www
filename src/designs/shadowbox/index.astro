@@ -1,0 +1,851 @@
+---
+// Shadowbox — a papercut diorama: six sheets of hand-cut card in an ombré
+// dusk, stacked a finger's width apart in a deep box with the name set
+// between them. The ridgelines are generated here at build time from seeded
+// sine stacks; at runtime the only thing that moves is the lamp behind the
+// box (the cursor, or a slow drift), which swings every cast shadow.
+
+type Point = readonly [number, number];
+
+const W = 2400;
+const H = 1000;
+
+const rng = (seed: number): (() => number) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+type Wave = readonly [amp: number, length: number];
+
+const ridgeFn = (
+  seed: number,
+  base: number,
+  waves: readonly Wave[],
+  peaky = false,
+): ((x: number) => number) => {
+  const random = rng(seed);
+  const phases = waves.map(() => random() * Math.PI * 2);
+  const jitter = random() * 100;
+  return (x) => {
+    let y = base;
+    waves.forEach(([amp, length], i) => {
+      const s = Math.sin((x / length) * Math.PI * 2 + (phases[i] ?? 0));
+      y -= peaky && i === 0 ? amp * (1 - Math.abs(s)) : amp * s;
+    });
+    // A small, irregular wobble: the scissors never run perfectly true.
+    y += Math.sin(x / 37 + jitter) * 1.6 + Math.sin(x / 13 + jitter * 2) * 0.7;
+    return y;
+  };
+};
+
+const smooth = (points: readonly Point[]): string => {
+  let d = '';
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)] ?? points[i];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)] ?? p2;
+    if (!p0 || !p1 || !p2 || !p3) continue;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+};
+
+const sample = (f: (x: number) => number, step: number): Point[] => {
+  const points: Point[] = [];
+  for (let x = -60; x <= W + 60; x += step) points.push([x, f(x)]);
+  return points;
+};
+
+const pine = (x: number, y: number, h: number): string => {
+  const w = h * 0.5;
+  const pts: Point[] = [
+    [x, y - h],
+    [x + w * 0.24, y - h * 0.68],
+    [x + w * 0.12, y - h * 0.68],
+    [x + w * 0.38, y - h * 0.4],
+    [x + w * 0.22, y - h * 0.4],
+    [x + w * 0.5, y - h * 0.1],
+    [x + w * 0.07, y - h * 0.1],
+    [x + w * 0.07, y + 40],
+    [x - w * 0.07, y + 40],
+    [x - w * 0.07, y - h * 0.1],
+    [x - w * 0.5, y - h * 0.1],
+    [x - w * 0.22, y - h * 0.4],
+    [x - w * 0.38, y - h * 0.4],
+    [x - w * 0.12, y - h * 0.68],
+    [x - w * 0.24, y - h * 0.68],
+  ];
+  return `M${pts.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join(' L')} Z`;
+};
+
+const bush = (x: number, y: number, r: number): string => {
+  const t = r * 0.12;
+  return (
+    `M${x - r} ${y - r * 1.15} a${r} ${r} 0 1 1 ${r * 2} 0 a${r} ${r} 0 1 1 ${-r * 2} 0 Z ` +
+    `M${x - t} ${y - r * 0.4} h${t * 2} v${r * 0.4 + 40} h${-t * 2} Z`
+  );
+};
+
+const house = (x: number, y: number, s: number): string =>
+  `M${x - s} ${y + 40} V${y - s * 0.9} L${x} ${y - s * 1.75} L${x + s} ${y - s * 0.9} V${y + 40} Z ` +
+  `M${x + s * 0.45} ${y - s * 1.3} h${s * 0.28} v${-s * 0.42} h${-s * 0.28} Z`;
+
+type Sheet = {
+  readonly fill: string;
+  readonly rim: string;
+  readonly depth: number;
+  readonly paths: readonly string[];
+  readonly edge: string;
+  readonly windows?: readonly (readonly [number, number, number])[];
+};
+
+const sheet = (
+  fill: string,
+  rim: string,
+  depth: number,
+  f: (x: number) => number,
+  extras: (f: (x: number) => number) => string[] = () => [],
+): Omit<Sheet, 'windows'> => {
+  const curve = sample(f, 30);
+  const first = curve[0] ?? [0, 0];
+  const edge = `M${first[0]} ${first[1].toFixed(1)}${smooth(curve)}`;
+  return {
+    fill,
+    rim,
+    depth,
+    edge,
+    paths: [`${edge} L${W + 60} ${H + 60} L-60 ${H + 60} Z`, ...extras(f)],
+  };
+};
+
+const behind: Sheet[] = [
+  sheet(
+    '#f8caa4',
+    '#fde3c8',
+    0.7,
+    ridgeFn(
+      7,
+      612,
+      [
+        [92, 620],
+        [26, 233],
+      ],
+      true,
+    ),
+  ),
+];
+
+const houseX = 1610;
+const l3 = ridgeFn(31, 716, [
+  [34, 1150],
+  [14, 390],
+]);
+
+const front: Sheet[] = [
+  sheet(
+    '#f09c86',
+    '#f9c4b0',
+    0.9,
+    ridgeFn(19, 652, [
+      [38, 940],
+      [16, 330],
+    ]),
+  ),
+  {
+    ...sheet('#d96a7b', '#ee9aa4', 1, l3, (f) => [
+      house(houseX, f(houseX), 30),
+    ]),
+    windows: [[houseX - 12, l3(houseX) - 14, 12]],
+  },
+  sheet(
+    '#b14c73',
+    '#cf7896',
+    1.1,
+    ridgeFn(43, 792, [
+      [30, 820],
+      [12, 300],
+    ]),
+    (f) =>
+      [
+        [520, 120],
+        [590, 86],
+        [660, 140],
+        [1690, 104],
+        [1760, 150],
+        [1830, 92],
+        [960, 70],
+        [1010, 96],
+      ].map(([x = 0, h = 0]) => pine(x, f(x), h)),
+  ),
+  sheet(
+    '#7b3567',
+    '#9d5a87',
+    1.25,
+    ridgeFn(59, 866, [
+      [26, 1300],
+      [10, 410],
+    ]),
+    (f) =>
+      [
+        [300, 46],
+        [372, 34],
+        [1380, 40],
+        [1440, 28],
+        [2060, 52],
+        [2130, 36],
+        [820, 30],
+      ].map(([x = 0, r = 0]) => bush(x, f(x) + 6, r)),
+  ),
+  sheet(
+    '#3e1d44',
+    '#5f3a63',
+    1.45,
+    ridgeFn(71, 936, [
+      [20, 720],
+      [9, 250],
+    ]),
+    (f) =>
+      [
+        [110, 300],
+        [215, 210],
+        [2190, 240],
+        [2300, 320],
+        [740, 90],
+        [1980, 110],
+      ].map(([x = 0, h = 0]) => pine(x, f(x), h)),
+  ),
+];
+---
+
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,1;1,9..144,300..900,0..100,1&display=swap"
+/>
+
+<div class="shadowbox" data-shadowbox>
+  <div class="glow" aria-hidden="true"></div>
+
+  <svg
+    class="sun"
+    viewBox={`0 0 ${W} ${H}`}
+    preserveAspectRatio="xMidYMax slice"
+    aria-hidden="true"
+  >
+    <circle cx="1200" cy="520" r="210" fill="#fcd8a2"></circle>
+    <circle cx="1200" cy="520" r="168" fill="#f9bf78"></circle>
+    <circle cx="1200" cy="520" r="126" fill="#f4a35c"></circle>
+  </svg>
+
+  <div class="clouds" aria-hidden="true">
+    <span class="cloud c1"></span>
+    <span class="cloud c2"></span>
+    <span class="cloud c3"></span>
+  </div>
+
+  <div class="birds" aria-hidden="true">
+    <svg class="bird b1" viewBox="0 0 40 16">
+      <path d="M0 6 Q10 0 20 10 Q30 0 40 6 Q30 4 20 15 Q10 4 0 6 Z"></path>
+    </svg>
+    <svg class="bird b2" viewBox="0 0 40 16">
+      <path d="M0 6 Q10 0 20 10 Q30 0 40 6 Q30 4 20 15 Q10 4 0 6 Z"></path>
+    </svg>
+    <svg class="bird b3" viewBox="0 0 40 16">
+      <path d="M0 6 Q10 0 20 10 Q30 0 40 6 Q30 4 20 15 Q10 4 0 6 Z"></path>
+    </svg>
+  </div>
+
+  {
+    behind.map((s) => (
+      <div class="sheet" style={`--d: ${s.depth}`} aria-hidden="true">
+        <svg
+          class="shade"
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="xMidYMax slice"
+        >
+          {s.paths.map((d) => (
+            <path d={d} />
+          ))}
+        </svg>
+        <svg
+          class="paper"
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="xMidYMax slice"
+        >
+          {s.paths.map((d) => (
+            <path d={d} fill={s.fill} />
+          ))}
+          <path class="rim" d={s.edge} stroke={s.rim} />
+        </svg>
+      </div>
+    ))
+  }
+
+  <h1 class="word">
+    <span style="--r: -4deg; --y: 0.02em">t</span><span
+      style="--r: 3deg; --y: -0.03em">a</span
+    ><span style="--r: -2deg; --y: 0.01em">y</span><span
+      style="--r: 5deg; --y: -0.04em">l</span
+    ><span style="--r: -3deg; --y: 0.02em">e</span><span
+      style="--r: 4deg; --y: -0.01em">s</span
+    >
+  </h1>
+
+  {
+    front.map((s) => (
+      <div class="sheet" style={`--d: ${s.depth}`} aria-hidden="true">
+        <svg
+          class="shade"
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="xMidYMax slice"
+        >
+          {s.paths.map((d) => (
+            <path d={d} />
+          ))}
+        </svg>
+        <svg
+          class="paper"
+          viewBox={`0 0 ${W} ${H}`}
+          preserveAspectRatio="xMidYMax slice"
+        >
+          {s.paths.map((d) => (
+            <path d={d} fill={s.fill} fill-rule="evenodd" />
+          ))}
+          {s.windows?.map(([x, y, size]) => (
+            <rect
+              class="window"
+              x={x}
+              y={y}
+              width={size}
+              height={size * 1.2}
+            />
+          ))}
+          <path class="rim" d={s.edge} stroke={s.rim} />
+        </svg>
+      </div>
+    ))
+  }
+
+  <p class="note note-l" aria-hidden="true">
+    <em>Shadowbox</em> — six sheets of cut card, lit from behind
+  </p>
+  <p class="note note-r" aria-hidden="true">move the lamp</p>
+
+  <nav class="tags" aria-label="Elsewhere">
+    <a class="tag tag-gh" href="https://github.com/tayles">
+      <span class="hole" aria-hidden="true"></span>
+      <span>GitHub</span>
+    </a>
+    <a class="tag tag-li" href="https://linkedin.com/in/tayles">
+      <span class="hole" aria-hidden="true"></span>
+      <span>LinkedIn</span>
+    </a>
+  </nav>
+
+  <svg class="grain" aria-hidden="true">
+    <filter id="shadowbox-grain">
+      <feTurbulence
+        type="fractalNoise"
+        baseFrequency="0.85"
+        numOctaves="3"
+        stitchTiles="stitch"></feTurbulence>
+      <feColorMatrix
+        values="0 0 0 0 0.35  0 0 0 0 0.2  0 0 0 0 0.2  0 0 0 0.22 0"
+      ></feColorMatrix>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#shadowbox-grain)"></rect>
+  </svg>
+</div>
+
+<script>
+  // The lamp. A light behind the box casts every sheet's shadow away from
+  // it; the cursor holds the lamp, and when it leaves the lamp drifts on its
+  // own in a slow figure of eight. Only two custom properties change, and
+  // they only move composited layers.
+  const setup = (): void => {
+    const root = document.querySelector<HTMLElement>('[data-shadowbox]');
+    if (!root) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let held = false;
+    let tx = 0;
+    let ty = -0.45;
+    let x = tx;
+    let y = ty;
+    let frame = 0;
+    const start = performance.now();
+
+    const apply = (): void => {
+      root.style.setProperty('--lx', x.toFixed(4));
+      root.style.setProperty('--ly', y.toFixed(4));
+    };
+
+    const tick = (now: number): void => {
+      if (!held) {
+        const t = (now - start) / 1000;
+        tx = Math.sin(t / 7) * 0.55;
+        ty = -0.45 + Math.sin(t / 5.3) * 0.22;
+      }
+      x += (tx - x) * 0.07;
+      y += (ty - y) * 0.07;
+      apply();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const run = (): void => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      if (still.matches) {
+        x = 0;
+        y = -0.45;
+        apply();
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    root.addEventListener('pointermove', (event) => {
+      if (still.matches) return;
+      const box = root.getBoundingClientRect();
+      held = true;
+      tx = ((event.clientX - box.left) / box.width - 0.5) * 2;
+      ty = ((event.clientY - box.top) / box.height - 0.5) * 2;
+    });
+
+    root.addEventListener('pointerleave', () => {
+      held = false;
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else run();
+    });
+
+    still.addEventListener('change', run);
+    run();
+  };
+
+  setup();
+</script>
+
+<style>
+  .shadowbox {
+    --lx: 0;
+    --ly: -0.45;
+    --cast: clamp(7px, 1.1vmin, 16px);
+    --frame: clamp(8px, 1.4vw, 20px);
+    --ink: #3e1d44;
+    --card: #fff8ee;
+
+    position: relative;
+    min-height: max(100dvh, 560px);
+    overflow: hidden;
+    isolation: isolate;
+    background: linear-gradient(
+      to bottom,
+      #d95a73 0%,
+      #ea7d78 28%,
+      #f6a37f 46%,
+      #fcd29b 62%,
+      #fde3b5 100%
+    );
+    color: var(--ink);
+    font-family: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+    font-variation-settings:
+      'SOFT' 100,
+      'WONK' 1;
+    box-sizing: border-box;
+  }
+
+  .shadowbox *,
+  .shadowbox *::before,
+  .shadowbox *::after {
+    box-sizing: border-box;
+  }
+
+  /* The box itself: a dark card frame with depth falling inwards. */
+  .shadowbox::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 var(--frame) #2b1430,
+      inset 0 0 0 calc(var(--frame) + 1px) rgb(255 220 200 / 0.18),
+      inset 0 calc(var(--frame) * 1.6) calc(var(--frame) * 3)
+        calc(var(--frame) * -0.5) rgb(40 10 35 / 0.45),
+      inset 0 0 calc(var(--frame) * 6) rgb(40 10 35 / 0.35);
+  }
+
+  /* Light from the lamp, pooled on the back wall. */
+  .glow {
+    position: absolute;
+    inset: -20%;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      closest-side,
+      rgb(255 244 214 / 0.75),
+      rgb(255 236 200 / 0.3) 45%,
+      transparent 100%
+    );
+    width: 70%;
+    height: 80%;
+    inset: auto;
+    left: 15%;
+    top: 0;
+    translate: calc(var(--lx) * 30%) calc((var(--ly) + 0.45) * 30%);
+    will-change: translate;
+    mix-blend-mode: soft-light;
+  }
+
+  .sun,
+  .sheet,
+  .sheet svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sun {
+    z-index: 1;
+    filter: drop-shadow(0 6px 10px rgb(150 50 60 / 0.25));
+  }
+
+  .sheet {
+    z-index: 5;
+  }
+
+  .shade {
+    fill: rgb(60 14 44 / 0.5);
+    filter: blur(clamp(4px, 0.7vmin, 10px));
+    translate: calc(var(--lx) * var(--d) * var(--cast) * -1)
+      calc(var(--ly) * var(--d) * var(--cast) * -1);
+    will-change: translate;
+  }
+
+  .rim {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0.8;
+  }
+
+  .window {
+    fill: #ffe08a;
+  }
+
+  /* ── Clouds and birds ─────────────────────────────────────────── */
+
+  .clouds,
+  .birds {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .cloud {
+    position: absolute;
+    display: block;
+    height: 1em;
+    width: 3.4em;
+    border-radius: 1em;
+    background: #ffe0cc;
+    filter: drop-shadow(0 0.18em 0.16em rgb(120 30 60 / 0.3));
+    animation: shadowbox-drift 26s ease-in-out infinite alternate;
+  }
+
+  .cloud::before,
+  .cloud::after {
+    content: '';
+    position: absolute;
+    bottom: 0.3em;
+    border-radius: 50%;
+    background: inherit;
+  }
+
+  .cloud::before {
+    left: 0.5em;
+    width: 1.3em;
+    height: 1.3em;
+  }
+
+  .cloud::after {
+    left: 1.45em;
+    width: 1.6em;
+    height: 1.6em;
+  }
+
+  .c1 {
+    top: 14%;
+    left: 8%;
+    font-size: clamp(22px, 4vmin, 56px);
+  }
+
+  .c2 {
+    top: 30%;
+    right: 9%;
+    font-size: clamp(18px, 3vmin, 42px);
+    background: #ffd3c0;
+    animation-duration: 34s;
+    animation-delay: -12s;
+  }
+
+  .c3 {
+    top: 9%;
+    right: 30%;
+    font-size: clamp(14px, 2.2vmin, 30px);
+    background: #ffcdbd;
+    animation-duration: 40s;
+    animation-delay: -20s;
+  }
+
+  .bird {
+    position: absolute;
+    width: clamp(16px, 2.2vmin, 30px);
+    fill: #4d2350;
+    left: -6%;
+    filter: drop-shadow(0 3px 2px rgb(60 10 40 / 0.3));
+    animation: shadowbox-fly 70s linear infinite;
+  }
+
+  .b1 {
+    top: 22%;
+  }
+
+  .b2 {
+    top: 25%;
+    width: clamp(12px, 1.6vmin, 22px);
+    animation-delay: -1.6s;
+    margin-left: -2.2%;
+  }
+
+  .b3 {
+    top: 19%;
+    width: clamp(10px, 1.3vmin, 18px);
+    animation-delay: -2.4s;
+    margin-left: -4%;
+  }
+
+  @keyframes shadowbox-drift {
+    to {
+      translate: 3.2em 0;
+    }
+  }
+
+  @keyframes shadowbox-fly {
+    0% {
+      translate: 0 0;
+    }
+    25% {
+      translate: 30vw -2vh;
+    }
+    50% {
+      translate: 60vw 1vh;
+    }
+    75% {
+      translate: 90vw -1vh;
+    }
+    100% {
+      translate: 115vw 0;
+    }
+  }
+
+  /* ── The name, cut from white card ────────────────────────────── */
+
+  .word {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 43%;
+    z-index: 5;
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    font-size: min(28vw, 31vh, 24rem);
+    font-weight: 900;
+    font-variation-settings:
+      'opsz' 144,
+      'SOFT' 100,
+      'WONK' 1;
+    line-height: 0.82;
+    letter-spacing: -0.035em;
+    color: var(--card);
+    pointer-events: none;
+  }
+
+  .word span {
+    display: block;
+    rotate: var(--r);
+    translate: 0 var(--y);
+    text-shadow:
+      0 0.01em 0 #f3dcc6,
+      calc(var(--lx) * -0.045em) calc(var(--ly) * -0.045em + 0.01em) 0.03em
+        rgb(90 20 50 / 0.45),
+      calc(var(--lx) * -0.08em) calc(var(--ly) * -0.08em + 0.02em) 0.08em
+        rgb(90 20 50 / 0.22);
+  }
+
+  /* ── Notes on the frame ───────────────────────────────────────── */
+
+  .note {
+    position: absolute;
+    top: calc(var(--frame) + clamp(0.75rem, 2vw, 1.5rem));
+    z-index: 30;
+    margin: 0;
+    font-size: clamp(0.8rem, 1.1vw, 1rem);
+    font-weight: 400;
+    font-style: italic;
+    color: rgb(255 246 232 / 0.92);
+    letter-spacing: 0.01em;
+    text-shadow: 0 1px 2px rgb(110 30 60 / 0.35);
+  }
+
+  .note em {
+    font-weight: 700;
+  }
+
+  .note-l {
+    left: calc(var(--frame) + clamp(0.9rem, 2.5vw, 2rem));
+    max-width: 60%;
+  }
+
+  .note-r {
+    right: calc(var(--frame) + clamp(0.9rem, 2.5vw, 2rem));
+  }
+
+  .note-r::after {
+    content: ' ↗';
+    font-style: normal;
+  }
+
+  /* ── Links: paper luggage tags stuck into the foreground ─────── */
+
+  .tags {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(3.5rem + clamp(1rem, 4vh, 2.5rem));
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(1rem, 4vw, 3rem);
+    padding: 0 1rem;
+  }
+
+  .tag {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.55em 1.5em 0.6em 0.9em;
+    font-size: clamp(1rem, 1.6vw, 1.35rem);
+    font-weight: 600;
+    font-style: italic;
+    color: var(--ink);
+    text-decoration: none;
+    background: var(--card);
+    clip-path: polygon(
+      0 0,
+      calc(100% - 0.9em) 0,
+      100% 50%,
+      calc(100% - 0.9em) 100%,
+      0 100%
+    );
+    rotate: var(--tilt);
+    transition:
+      rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+      translate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+      background-color 0.2s;
+    outline: none;
+  }
+
+  /* The tag's own shadow can't sit inside its clip-path, so it lives on a
+     wrapper-free sibling: a filter on the nav carries it instead. */
+  .tags {
+    filter: drop-shadow(
+      calc(var(--lx) * -6px) calc(var(--ly) * -6px + 2px) 3px
+        rgb(30 6 30 / 0.5)
+    );
+  }
+
+  .tag-gh {
+    --tilt: -3deg;
+  }
+
+  .tag-li {
+    --tilt: 2.5deg;
+  }
+
+  .hole {
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: #3e1d44;
+    box-shadow: inset 0 0 0 0.12em #e9b9a0;
+  }
+
+  .tag:hover,
+  .tag:focus-visible {
+    rotate: 0deg;
+    translate: 0 -0.25em;
+    background: #ffe3a6;
+  }
+
+  .tag:focus-visible {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .grain {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+
+  @media (max-width: 520px) {
+    .note-r {
+      display: none;
+    }
+
+    .note-l {
+      max-width: none;
+      right: calc(var(--frame) + 0.9rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cloud,
+    .bird,
+    .tag {
+      animation: none;
+      transition: none;
+    }
+
+    .bird {
+      translate: 42vw 0;
+    }
+  }
+</style>
