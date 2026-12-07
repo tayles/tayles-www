@@ -7,8 +7,20 @@
 generated, screenshotted and merged automatically. Every design it has ever
 worn stays online at its own URL. Newest first.
 
-**20 designs** ·
+**21 designs** ·
 [Browse them live](https://tayles.co.uk/designs)
+
+---
+
+## Morphogen
+
+7 December 2026 · `morphogen`
+
+A Petri dish of two simulated chemicals reacting and diffusing — coral labyrinths grow out of noise to fill the letters of the name, while three small colonies in the margins settle into spots, holes and worms. The cursor inoculates the agar with fresh growth that worms along its path, then starves and fades.
+
+[![Morphogen](src/designs/morphogen/screenshot.webp)](src/designs/morphogen/)
+
+[Live](https://tayles.co.uk/designs/morphogen) · [Source](src/designs/morphogen/index.astro) · `reaction-diffusion` `turing-pattern` `webgl` `coral` `biology` `light` `cursor`
 
 ---
 
