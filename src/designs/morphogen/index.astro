@@ -1,0 +1,941 @@
+---
+// Morphogen — a Gray–Scott reaction–diffusion culture. The real DOM letters
+// are rasterised into a nutrient mask; a WebGL ping-pong simulation of two
+// morphogens then grows coral labyrinths inside them, while three colonies in
+// the margins settle into other Turing morphologies. The cursor inoculates
+// the agar with spots that spread along its path and starve when it leaves.
+---
+
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap"
+/>
+
+<div class="morphogen" data-culture>
+  <canvas
+    class="dish"
+    data-dish
+    role="img"
+    aria-label="Pale pink agar. Glossy coral labyrinths, like coral or a leopard's coat, grow inside the letters of the name; small colonies of dots, holes and worms sit in the margins."
+  ></canvas>
+
+  <header class="plate" data-keep-clear>
+    <p class="plate-no">Plate <span>№</span> 1952</p>
+    <p class="plate-title">
+      On the chemical<br />basis of morphogenesis
+    </p>
+  </header>
+
+  <dl class="readout" data-keep-clear aria-hidden="true">
+    <div><dt>model</dt><dd>Gray–Scott</dd></div>
+    <div><dt>D<sub>u</sub> : D<sub>v</sub></dt><dd>1.00 : 0.50</dd></div>
+    <div><dt>f · k</dt><dd>0.029 · 0.057</dd></div>
+    <div><dt>t</dt><dd data-steps>0</dd></div>
+  </dl>
+
+  <main class="stage">
+    <h1 class="name" data-name>tayles</h1>
+
+    <nav class="cultures" aria-label="Elsewhere" data-keep-clear>
+      <a class="culture" href="https://github.com/tayles">
+        <span class="spore" aria-hidden="true"></span>
+        <span>GitHub</span>
+      </a>
+      <a class="culture" href="https://linkedin.com/in/tayles">
+        <span class="spore" aria-hidden="true"></span>
+        <span>LinkedIn</span>
+      </a>
+    </nav>
+  </main>
+
+  <div class="tags" data-tags aria-hidden="true"></div>
+
+  <footer class="caption" data-keep-clear>
+    <p>
+      <em>Fig. 1.</em> Two morphogens left to react and diffuse inside the letters.
+      After A.&nbsp;M. Turing (1952) and J.&nbsp;E. Pearson (1993).
+    </p>
+    <p class="hint">
+      <span class="hint-fine">move</span><span class="hint-coarse">tap</span> to
+      inoculate the agar
+    </p>
+  </footer>
+</div>
+
+<style>
+  .morphogen {
+    --agar: #f4e7de;
+    --agar-deep: #ecd3c8;
+    --coral: #ec4b2e;
+    --blood: #8e1630;
+    --ink: #3a1620;
+    --ink-soft: rgb(58 22 32 / 66%);
+
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template:
+      'plate readout' auto
+      'stage stage' 1fr
+      'caption caption' auto / 1fr auto;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    padding: clamp(1rem, 3vw, 2.5rem) clamp(1rem, 3.6vw, 3rem) 4rem;
+    background:
+      radial-gradient(
+        ellipse 70% 60% at 50% 45%,
+        rgb(255 255 255 / 45%),
+        rgb(255 255 255 / 0%) 70%
+      ),
+      var(--agar);
+    color: var(--ink);
+    font-family: 'DM Mono', ui-monospace, monospace;
+    cursor: crosshair;
+  }
+
+  .dish {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .plate {
+    grid-area: plate;
+    align-self: start;
+    pointer-events: none;
+  }
+
+  .plate p {
+    margin: 0;
+  }
+
+  .plate-no {
+    font-size: 0.68rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--coral);
+  }
+
+  .plate-no span {
+    letter-spacing: 0;
+  }
+
+  .plate-title {
+    margin-top: 0.35rem !important;
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(1.15rem, 2vw, 1.6rem);
+    font-style: italic;
+    line-height: 1.05;
+    color: var(--ink);
+  }
+
+  .readout {
+    grid-area: readout;
+    align-self: start;
+    display: grid;
+    gap: 0.2rem;
+    margin: 0;
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
+
+  .readout div {
+    display: grid;
+    grid-template-columns: 5.5em auto;
+    gap: 0.8em;
+  }
+
+  .readout dt {
+    color: var(--ink-soft);
+    text-align: right;
+  }
+
+  .readout dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .readout sub {
+    font-size: 0.75em;
+  }
+
+  .stage {
+    grid-area: stage;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1.25rem, 4vh, 2.5rem);
+    min-width: 0;
+    pointer-events: none;
+  }
+
+  .name {
+    margin: 0;
+    /* Room for the descender of the y inside the traced mask. */
+    padding: 0.05em 0.04em 0.12em;
+    font-family: 'Bagel Fat One', 'Arial Black', sans-serif;
+    font-size: clamp(4.4rem, 23vw, 24rem);
+    font-weight: 400;
+    line-height: 0.9;
+    letter-spacing: 0.01em;
+    color: var(--coral);
+    user-select: none;
+  }
+
+  /* Once the culture is growing, the glyphs are drawn by the simulation. */
+  .morphogen.is-live .name {
+    color: transparent;
+  }
+
+  .cultures {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.9rem 1.2rem;
+    pointer-events: auto;
+  }
+
+  .culture {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7em;
+    padding: 0.7em 1.35em 0.7em 0.8em;
+    border: 1.5px solid var(--coral);
+    border-radius: 999px;
+    background: rgb(244 231 222 / 88%);
+    box-shadow: 0 0.35em 1.2em -0.6em rgb(142 22 48 / 45%);
+    color: var(--ink);
+    font-size: clamp(0.72rem, 1.2vw, 0.85rem);
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color 220ms ease,
+      color 220ms ease;
+  }
+
+  /* A tiny dish of spots — the same morphology as the colonies outside. */
+  .spore {
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 32%, var(--coral) 0 18%, transparent 20%),
+      radial-gradient(circle at 70% 38%, var(--coral) 0 15%, transparent 17%),
+      radial-gradient(circle at 46% 72%, var(--coral) 0 17%, transparent 19%),
+      var(--agar-deep);
+    box-shadow: inset 0 0 0 1px rgb(142 22 48 / 30%);
+    transition: rotate 600ms ease;
+  }
+
+  .culture:hover,
+  .culture:focus-visible {
+    background: var(--coral);
+    color: var(--agar);
+  }
+
+  .culture:hover .spore,
+  .culture:focus-visible .spore {
+    rotate: 120deg;
+  }
+
+  .culture:focus-visible {
+    outline: 2px dashed var(--blood);
+    outline-offset: 5px;
+  }
+
+  .tags {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  /* The labels are made at runtime, so they sit outside Astro's scoping. */
+  .tags :global(span) {
+    position: absolute;
+    translate: -50% 0;
+    font-size: 0.62rem;
+    letter-spacing: 0.14em;
+    white-space: nowrap;
+    color: var(--ink-soft);
+  }
+
+  .tags :global(b) {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 1.25em;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--blood);
+  }
+
+  .caption {
+    grid-area: caption;
+    max-width: min(26rem, calc(50% - 7rem));
+    pointer-events: none;
+  }
+
+  .caption p {
+    margin: 0;
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: 0.98rem;
+    line-height: 1.3;
+    color: var(--ink-soft);
+  }
+
+  .caption em {
+    color: var(--ink);
+  }
+
+  .caption .hint {
+    margin-top: 0.5rem;
+    font-family: 'DM Mono', ui-monospace, monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--coral);
+  }
+
+  .hint-coarse {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .hint-fine {
+      display: none;
+    }
+
+    .hint-coarse {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 44rem) {
+    .morphogen {
+      grid-template:
+        'plate' auto
+        'readout' auto
+        'stage' 1fr
+        'caption' auto / 1fr;
+      padding-bottom: 4.5rem;
+    }
+
+    .readout {
+      display: none;
+    }
+
+    .caption {
+      max-width: none;
+      text-align: center;
+    }
+
+    .caption p:first-child {
+      display: none;
+    }
+
+    .name {
+      font-size: clamp(4.4rem, 26vw, 24rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .culture,
+    .spore {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  /** Target size of one simulation cell, in CSS pixels. */
+  const CELL_MIN = 0.7;
+  const CELL_MAX = 3;
+  /** Cells across a typical viewport; the cell size follows from it. */
+  const CELLS_ACROSS = 760;
+  /** Reaction time step per simulation step, relative to diffusion. */
+  const DT = 2.4;
+  const STEPS_PER_FRAME = 12;
+  /** Steps run before the first frame, so the seeds have already sprouted. */
+  const PREROLL = 160;
+  /** With reduced motion the culture is grown off-screen to this age. */
+  const MATURE = 4200;
+  /** The simulation dozes this many steps after the last inoculation. */
+  const IDLE_AFTER = 9000;
+
+  const VERT = `#version 300 es
+in vec2 aPos;
+void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+
+  // One explicit Euler step of Gray–Scott on a 3×3 Laplacian (Karl Sims'
+  // weights). State: r = u, g = v, b = how recently the cursor fed here.
+  // Mask: r = letters, g = colony coverage, b = colony morphology.
+  const SIM = `#version 300 es
+precision highp float;
+uniform sampler2D uState;
+uniform sampler2D uMask;
+uniform ivec2 uGrid;
+uniform vec4 uPointer;
+uniform float uSeed;
+out vec4 outState;
+
+vec4 at(ivec2 p) {
+  return texelFetch(uState, clamp(p, ivec2(0), uGrid - 1), 0);
+}
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 c = at(p);
+  vec4 lap = -c
+    + 0.2 * (at(p + ivec2(1, 0)) + at(p - ivec2(1, 0))
+           + at(p + ivec2(0, 1)) + at(p - ivec2(0, 1)))
+    + 0.05 * (at(p + ivec2(1, 1)) + at(p - ivec2(1, 1))
+            + at(p + ivec2(1, -1)) + at(p - ivec2(1, -1)));
+  vec4 m = texelFetch(uMask, p, 0);
+
+  // Feed and kill rates by region (Pearson's map).
+  vec2 dead = vec2(0.012, 0.072);
+  vec2 maze = vec2(0.029, 0.057);
+  vec2 bloom = vec2(0.037, 0.06);
+  vec2 colony = m.b < 0.33 ? vec2(0.03, 0.062)
+    : m.b < 0.66 ? vec2(0.039, 0.058)
+    : vec2(0.078, 0.061);
+
+  float trail = c.b * 0.99965;
+  vec2 fk = mix(dead, colony, m.g);
+  fk = mix(fk, bloom, smoothstep(0.05, 0.35, trail));
+  fk = mix(fk, maze, m.r);
+
+  float u = c.r;
+  float v = c.g;
+  float uvv = u * v * v;
+  // Diffusion is taken at its stable limit; the reaction runs ${DT}× faster,
+  // which shortens the pattern's wavelength and grows it sooner.
+  u += 1.0 * lap.r + ${DT.toFixed(2)} * (-uvv + fk.x * (1.0 - u));
+  v += 0.5 * lap.g + ${DT.toFixed(2)} * (uvv - (fk.x + fk.y) * v);
+
+  if (uPointer.w > 0.0) {
+    vec2 d = vec2(p) + 0.5 - uPointer.xy;
+    float g = exp(-dot(d, d) / (uPointer.z * uPointer.z)) * uPointer.w;
+    trail = min(1.0, trail + g * 0.04);
+    if (g > 0.25 && hash(vec2(p) + uSeed) > 0.992) {
+      u = 0.5;
+      v = 0.5;
+    }
+  }
+
+  outState = vec4(clamp(u, 0.0, 1.0), clamp(v, 0.0, 1.0), trail, 1.0);
+}`;
+
+  // Draws the culture as raised, glossy coral gel on pale agar, lit from the
+  // upper left, with its shadow falling down and to the right.
+  const VIEW = `#version 300 es
+precision highp float;
+uniform sampler2D uState;
+uniform sampler2D uMask;
+uniform vec2 uRes;
+uniform vec2 uGrid;
+uniform float uDpr;
+out vec4 outColor;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float gel(vec2 uv) {
+  return smoothstep(0.13, 0.3, texture(uState, uv).g);
+}
+
+void main() {
+  vec2 uv = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes;
+  vec2 t = 1.0 / uGrid;
+  vec4 m = texture(uMask, uv);
+  float v = texture(uState, uv).g;
+  float h = gel(uv);
+
+  // Height gradient across one cell, in page space (y runs down).
+  float dx = gel(uv + vec2(t.x, 0.0)) - gel(uv - vec2(t.x, 0.0));
+  float dy = gel(uv + vec2(0.0, t.y)) - gel(uv - vec2(0.0, t.y));
+  vec3 n = normalize(vec3(-dx, -dy, 0.55));
+  vec3 L = normalize(vec3(-0.5, -0.62, 0.62));
+  float diff = max(dot(n, L), 0.0);
+  vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+  float spec = pow(max(dot(n, H), 0.0), 36.0);
+
+  // Agar: a faint pink where there is food, a contact shadow under the gel.
+  vec3 agar = vec3(0.957, 0.906, 0.871);
+  agar = mix(agar, vec3(0.93, 0.8, 0.765), m.r * 0.75);
+  agar = mix(agar, vec3(0.94, 0.85, 0.82), m.g * 0.5);
+  float shade = gel(uv - vec2(1.6, 1.9) * t);
+  agar *= 1.0 - 0.16 * shade * (1.0 - h);
+  float grain = hash(floor(gl_FragCoord.xy / uDpr)) - 0.5;
+  agar += grain * 0.022;
+
+  vec3 coral = vec3(0.925, 0.294, 0.18);
+  vec3 blood = vec3(0.557, 0.086, 0.188);
+  vec3 body = mix(blood, coral, smoothstep(0.22, 0.42, v));
+  vec3 lit = body * (0.42 + 0.78 * diff) + vec3(1.0, 0.92, 0.86) * spec * 0.55;
+
+  vec3 col = mix(agar, lit, h);
+
+  // A soft darkening toward the rim of the dish.
+  vec2 q = (uv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
+  col *= 1.0 - 0.06 * smoothstep(0.35, 1.0, length(q));
+
+  outColor = vec4(col, 1.0);
+}`;
+
+  interface Rect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  }
+
+  /** A small deterministic PRNG, so the culture grows the same each visit. */
+  function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function compile(
+    context: WebGL2RenderingContext,
+    type: number,
+    src: string,
+  ): WebGLShader | null {
+    const shader = context.createShader(type);
+    if (!shader) return null;
+    context.shaderSource(shader, src);
+    context.compileShader(shader);
+    if (!context.getShaderParameter(shader, context.COMPILE_STATUS)) {
+      context.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function link(
+    context: WebGL2RenderingContext,
+    frag: string,
+  ): WebGLProgram | null {
+    const vs = compile(context, context.VERTEX_SHADER, VERT);
+    const fs = compile(context, context.FRAGMENT_SHADER, frag);
+    const program = context.createProgram();
+    if (!vs || !fs || !program) return null;
+    context.attachShader(program, vs);
+    context.attachShader(program, fs);
+    context.bindAttribLocation(program, 0, 'aPos');
+    context.linkProgram(program);
+    return context.getProgramParameter(program, context.LINK_STATUS)
+      ? program
+      : null;
+  }
+
+  const COLONIES = [
+    { x: 0.1, y: 0.62, r: 1, kind: 0, label: 'spots' },
+    { x: 0.9, y: 0.6, r: 0.85, kind: 1, label: 'holes' },
+    { x: 0.72, y: 0.16, r: 0.6, kind: 2, label: 'worms' },
+  ];
+  const GREEK = ['α', 'β', 'γ'];
+
+  const root = document.querySelector<HTMLElement>('[data-culture]');
+  const canvas = root?.querySelector<HTMLCanvasElement>('[data-dish]');
+  const gl = canvas?.getContext('webgl2', {
+    antialias: false,
+    premultipliedAlpha: false,
+  });
+  const renderable =
+    gl &&
+    (gl.getExtension('EXT_color_buffer_float') ??
+      gl.getExtension('EXT_color_buffer_half_float'));
+
+  if (root && canvas && gl && renderable) {
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const sim = link(gl, SIM);
+    const view = link(gl, VIEW);
+    const stepsOut = root.querySelector<HTMLElement>('[data-steps]');
+    const tagLayer = root.querySelector<HTMLElement>('[data-tags]');
+
+    if (sim && view) {
+      const quad = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+        gl.STATIC_DRAW,
+      );
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      const su = {
+        state: gl.getUniformLocation(sim, 'uState'),
+        mask: gl.getUniformLocation(sim, 'uMask'),
+        grid: gl.getUniformLocation(sim, 'uGrid'),
+        pointer: gl.getUniformLocation(sim, 'uPointer'),
+        seed: gl.getUniformLocation(sim, 'uSeed'),
+      };
+      const vu = {
+        state: gl.getUniformLocation(view, 'uState'),
+        mask: gl.getUniformLocation(view, 'uMask'),
+        res: gl.getUniformLocation(view, 'uRes'),
+        grid: gl.getUniformLocation(view, 'uGrid'),
+        dpr: gl.getUniformLocation(view, 'uDpr'),
+      };
+
+      const maskTex = gl.createTexture();
+      const stateTex = [gl.createTexture(), gl.createTexture()];
+      const fbo = [gl.createFramebuffer(), gl.createFramebuffer()];
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let cell = 2;
+      let gw = 2;
+      let gh = 2;
+      let front = 0;
+      let steps = 0;
+      let lastFed = 0;
+      let raf = 0;
+      let resizeTimer = 0;
+      let ok = false;
+      /** Cursor position in cells, its radius, and how hard it is feeding. */
+      const pointer = { x: 0, y: 0, r: 7, w: 0 };
+
+      function setupTexture(tex: WebGLTexture | null) {
+        gl!.bindTexture(gl!.TEXTURE_2D, tex);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MIN_FILTER, gl!.LINEAR);
+        gl!.texParameteri(gl!.TEXTURE_2D, gl!.TEXTURE_MAG_FILTER, gl!.LINEAR);
+        gl!.texParameteri(
+          gl!.TEXTURE_2D,
+          gl!.TEXTURE_WRAP_S,
+          gl!.CLAMP_TO_EDGE,
+        );
+        gl!.texParameteri(
+          gl!.TEXTURE_2D,
+          gl!.TEXTURE_WRAP_T,
+          gl!.CLAMP_TO_EDGE,
+        );
+      }
+
+      /**
+       * Trace the letters into a nutrient mask at simulation resolution, lay
+       * out the colonies around the content, and seed a fresh culture.
+       */
+      function inoculate() {
+        const rect = root!.getBoundingClientRect();
+        const scale = 1 / cell;
+        const mask = document.createElement('canvas');
+        mask.width = gw;
+        mask.height = gh;
+        const m = mask.getContext('2d', { willReadFrequently: true });
+        if (!m) return;
+        m.fillStyle = '#000';
+        m.fillRect(0, 0, gw, gh);
+        m.scale(scale, scale);
+
+        const toLocal = (r: DOMRect): Rect => ({
+          x: r.left - rect.left,
+          y: r.top - rect.top,
+          w: r.width,
+          h: r.height,
+        });
+        const keep: Rect[] = [];
+
+        const name = root!.querySelector<HTMLElement>('[data-name]');
+        const text = name?.textContent ?? '';
+        if (name) {
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const box = toLocal(range.getBoundingClientRect());
+          const style = getComputedStyle(name);
+          m.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          m.letterSpacing = style.letterSpacing;
+          m.textBaseline = 'alphabetic';
+          m.fillStyle = 'rgb(255 0 0)';
+          const metrics = m.measureText(text);
+          const ascent = metrics.fontBoundingBoxAscent;
+          const descent = metrics.fontBoundingBoxDescent;
+          const baseline = box.y + (box.h - (ascent + descent)) / 2 + ascent;
+          m.fillText(text, box.x, baseline);
+          keep.push(box);
+        }
+
+        for (const el of root!.querySelectorAll<HTMLElement>(
+          '[data-keep-clear]',
+        )) {
+          if (el.offsetParent) keep.push(toLocal(el.getBoundingClientRect()));
+        }
+        // The nav chrome's strip, bottom centre.
+        keep.push({ x: width / 2 - 150, y: height - 76, w: 300, h: 76 });
+
+        // Colonies settle in whatever margin is left: each takes the roomiest
+        // spot near its preferred corner, or is left out if none is roomy.
+        const unit = Math.max(40, Math.min(130, Math.min(width, height) * 0.13));
+        const gap = 26;
+        tagLayer?.replaceChildren();
+        let placed = 0;
+        for (const colony of COLONIES) {
+          const want = unit * colony.r;
+          let best = { x: 0, y: 0, r: 0, score: -Infinity };
+          for (let cy = 12; cy < height; cy += 12) {
+            for (let cx = 12; cx < width; cx += 12) {
+              let r = Math.min(want, cx - 12, width - 12 - cx, cy - 12);
+              r = Math.min(r, height - 12 - cy - gap);
+              for (const k of keep) {
+                const dx = Math.max(k.x - cx, 0, cx - (k.x + k.w));
+                const dy = Math.max(k.y - cy, 0, cy - (k.y + k.h + gap));
+                r = Math.min(r, Math.hypot(dx, dy) - gap);
+              }
+              if (r < want * 0.5) continue;
+              const drift = Math.hypot(
+                cx / width - colony.x,
+                cy / height - colony.y,
+              );
+              const score = r / want - drift * 2.2;
+              if (score > best.score) best = { x: cx, y: cy, r, score };
+            }
+          }
+          if (best.r === 0) continue;
+          const { x: cx, y: cy, r } = best;
+          keep.push({ x: cx - r, y: cy - r, w: r * 2, h: r * 2 });
+          const grad = m.createRadialGradient(cx, cy, r * 0.82, cx, cy, r);
+          const b = Math.round((colony.kind / 2) * 0.9 * 255 + 12);
+          grad.addColorStop(0, `rgb(0 255 ${b})`);
+          grad.addColorStop(1, `rgb(0 0 ${b})`);
+          m.fillStyle = grad;
+          m.beginPath();
+          m.arc(cx, cy, r, 0, Math.PI * 2);
+          m.fill();
+
+          if (tagLayer) {
+            const tag = document.createElement('span');
+            const greek = document.createElement('b');
+            greek.textContent = GREEK[placed] ?? '';
+            tag.append(greek, ` ${colony.label}`);
+            tag.style.left = `${cx}px`;
+            tag.style.top = `${cy + r + 6}px`;
+            tagLayer.append(tag);
+          }
+          placed++;
+        }
+
+        const pixels = m.getImageData(0, 0, gw, gh).data;
+        gl!.bindTexture(gl!.TEXTURE_2D, maskTex);
+        gl!.texImage2D(
+          gl!.TEXTURE_2D,
+          0,
+          gl!.RGBA8,
+          gw,
+          gh,
+          0,
+          gl!.RGBA,
+          gl!.UNSIGNED_BYTE,
+          pixels,
+        );
+        setupTexture(maskTex);
+
+        // Sparse seeds of v wherever there is food.
+        const rand = mulberry32(1952);
+        const data = new Float32Array(gw * gh * 4);
+        for (let i = 0; i < gw * gh; i++) {
+          const fed = Math.max(pixels[i * 4] ?? 0, pixels[i * 4 + 1] ?? 0);
+          const seeded = fed > 200 && rand() < 0.012;
+          data[i * 4] = seeded ? 0.5 : 1;
+          data[i * 4 + 1] = seeded ? 0.5 : 0;
+          data[i * 4 + 2] = 0;
+          data[i * 4 + 3] = 1;
+        }
+        // Thicken each seed to a small square so none starves at birth.
+        const grown = data.slice();
+        for (let y = 1; y < gh - 1; y++) {
+          for (let x = 1; x < gw - 1; x++) {
+            const i = (y * gw + x) * 4;
+            if ((data[i + 1] ?? 0) === 0) continue;
+            for (let oy = -1; oy <= 1; oy++) {
+              for (let ox = -1; ox <= 1; ox++) {
+                const j = ((y + oy) * gw + x + ox) * 4;
+                grown[j] = 0.5;
+                grown[j + 1] = 0.5;
+              }
+            }
+          }
+        }
+
+        ok = true;
+        for (let k = 0; k < 2; k++) {
+          setupTexture(stateTex[k] ?? null);
+          gl!.texImage2D(
+            gl!.TEXTURE_2D,
+            0,
+            gl!.RGBA16F,
+            gw,
+            gh,
+            0,
+            gl!.RGBA,
+            gl!.FLOAT,
+            grown,
+          );
+          gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo[k] ?? null);
+          gl!.framebufferTexture2D(
+            gl!.FRAMEBUFFER,
+            gl!.COLOR_ATTACHMENT0,
+            gl!.TEXTURE_2D,
+            stateTex[k] ?? null,
+            0,
+          );
+          if (
+            gl!.checkFramebufferStatus(gl!.FRAMEBUFFER) !==
+            gl!.FRAMEBUFFER_COMPLETE
+          ) {
+            ok = false;
+          }
+        }
+        gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
+        front = 0;
+        steps = 0;
+        lastFed = 0;
+      }
+
+      function step(count: number) {
+        gl!.useProgram(sim);
+        gl!.viewport(0, 0, gw, gh);
+        gl!.uniform1i(su.state, 0);
+        gl!.uniform1i(su.mask, 1);
+        gl!.uniform2i(su.grid, gw, gh);
+        gl!.activeTexture(gl!.TEXTURE1);
+        gl!.bindTexture(gl!.TEXTURE_2D, maskTex);
+        gl!.activeTexture(gl!.TEXTURE0);
+        for (let i = 0; i < count; i++) {
+          gl!.uniform4f(su.pointer, pointer.x, pointer.y, pointer.r, pointer.w);
+          gl!.uniform1f(su.seed, (steps % 997) * 0.618);
+          gl!.bindTexture(gl!.TEXTURE_2D, stateTex[front] ?? null);
+          gl!.bindFramebuffer(gl!.FRAMEBUFFER, fbo[1 - front] ?? null);
+          gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+          front = 1 - front;
+          steps++;
+        }
+        gl!.bindFramebuffer(gl!.FRAMEBUFFER, null);
+      }
+
+      function draw() {
+        gl!.useProgram(view);
+        gl!.viewport(0, 0, canvas!.width, canvas!.height);
+        gl!.uniform1i(vu.state, 0);
+        gl!.uniform1i(vu.mask, 1);
+        gl!.uniform2f(vu.res, canvas!.width, canvas!.height);
+        gl!.uniform2f(vu.grid, gw, gh);
+        gl!.uniform1f(vu.dpr, dpr);
+        gl!.activeTexture(gl!.TEXTURE1);
+        gl!.bindTexture(gl!.TEXTURE_2D, maskTex);
+        gl!.activeTexture(gl!.TEXTURE0);
+        gl!.bindTexture(gl!.TEXTURE_2D, stateTex[front] ?? null);
+        gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+        if (stepsOut) stepsOut.textContent = steps.toLocaleString('en-GB');
+      }
+
+      function frame() {
+        raf = 0;
+        step(STEPS_PER_FRAME);
+        // The cursor's feeding fades once it stops moving.
+        pointer.w *= 0.9;
+        if (pointer.w < 0.02) pointer.w = 0;
+        draw();
+        if (steps - lastFed < IDLE_AFTER) request();
+      }
+
+      function request() {
+        if (!raf && ok && !reduced) raf = requestAnimationFrame(frame);
+      }
+
+      function resize() {
+        const rect = root!.getBoundingClientRect();
+        if (rect.width < 2 || rect.height < 2) return;
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        width = rect.width;
+        height = rect.height;
+        cell = Math.min(CELL_MAX, Math.max(CELL_MIN, width / CELLS_ACROSS));
+        gw = Math.max(2, Math.round(width / cell));
+        gh = Math.max(2, Math.round(height / cell));
+        canvas!.width = Math.round(width * dpr);
+        canvas!.height = Math.round(height * dpr);
+        inoculate();
+        if (!ok) {
+          root!.classList.remove('is-live');
+          return;
+        }
+        if (reduced) {
+          // Grow the culture to maturity unseen, then show one still frame.
+          step(MATURE);
+        } else {
+          step(PREROLL);
+        }
+        draw();
+        root!.classList.add('is-live');
+        request();
+      }
+
+      async function start() {
+        // The mask is traced from the real glyphs, so wait for the face.
+        await document.fonts.load('400 100px "Bagel Fat One"').catch(() => []);
+        await document.fonts.ready;
+
+        resize();
+
+        root!.addEventListener('pointermove', (event) => {
+          if (reduced) return;
+          if ((event.target as Element).closest('a')) return;
+          const rect = root!.getBoundingClientRect();
+          pointer.x = (event.clientX - rect.left) / cell;
+          pointer.y = (event.clientY - rect.top) / cell;
+          pointer.r = Math.max(5, 16 / cell);
+          pointer.w = 1;
+          lastFed = steps;
+          request();
+        });
+
+        root!.addEventListener('pointerdown', (event) => {
+          if (reduced) return;
+          if ((event.target as Element).closest('a')) return;
+          const rect = root!.getBoundingClientRect();
+          pointer.x = (event.clientX - rect.left) / cell;
+          pointer.y = (event.clientY - rect.top) / cell;
+          pointer.r = Math.max(8, 30 / cell);
+          pointer.w = 1;
+          lastFed = steps;
+          request();
+        });
+
+        window.addEventListener('resize', () => {
+          window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(resize, 180);
+        });
+      }
+
+      void start();
+    }
+  }
+</script>
