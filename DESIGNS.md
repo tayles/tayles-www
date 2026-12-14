@@ -7,8 +7,20 @@
 generated, screenshotted and merged automatically. Every design it has ever
 worn stays online at its own URL. Newest first.
 
-**21 designs** ·
+**22 designs** ·
 [Browse them live](https://tayles.co.uk/designs)
+
+---
+
+## Cut-Up
+
+14 December 2026 · `cut-up`
+
+A photocopied punk-zine page — each letter of the name is snipped from a different magazine, in its own face, paper and colour, and slapped down crooked over a torn sheet of pink halftone. The links are embossed label-maker tape, and a dashed coupon re-cuts the letters into a new ransom note.
+
+[![Cut-Up](src/designs/cut-up/screenshot.webp)](src/designs/cut-up/)
+
+[Live](https://tayles.co.uk/designs/cut-up) · [Source](src/designs/cut-up/index.astro) · `collage` `zine` `ransom-note` `punk` `mixed-type` `paper` `light` `playful`
 
 ---
 
