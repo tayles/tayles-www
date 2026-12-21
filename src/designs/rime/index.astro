@@ -1,0 +1,1209 @@
+---
+// Rime — a sash window on the longest night. A canvas grows dendritic ice
+// ferns in from the cold frame over a blurred copy of the street outside;
+// the real DOM words are rasterised and wiped through the frost as if by a
+// fingertip, meltwater runs from the letters, and dragging across the glass
+// draws in it until the pane slowly fogs back over.
+---
+
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Yellowtail&display=swap"
+/>
+
+<div class="rime" data-rime>
+  <div class="pane" data-pane>
+    <canvas class="night" data-night aria-hidden="true"></canvas>
+    <canvas
+      class="frost"
+      data-frost
+      role="img"
+      aria-label="A frosted window at night. Feathery ice ferns grow in from the frame, and the name has been written through the frost with a fingertip, showing blurred fairy lights and falling snow outside."
+    ></canvas>
+
+    <div class="writing">
+      <h1 data-write>tayles</h1>
+      <nav class="links" aria-label="Elsewhere">
+        <a href="https://github.com/tayles" data-write>GitHub</a>
+        <a href="https://linkedin.com/in/tayles" data-write>LinkedIn</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="rail" aria-hidden="true">
+    <span class="lift"></span>
+    <span class="lift"></span>
+  </div>
+  <p class="pencil">21 December &middot; drag a fingertip across the glass</p>
+</div>
+
+<style>
+  .rime {
+    --frame: clamp(12px, 2.4vw, 38px);
+    --rail: clamp(4rem, 7vw, 6.5rem);
+    --chalk: rgb(238 245 255 / 94%);
+
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-height: 100dvh;
+    overflow: hidden;
+    background:
+      radial-gradient(
+        circle at 8% 112%,
+        rgb(255 178 102 / 34%),
+        rgb(255 178 102 / 0%) 46%
+      ),
+      radial-gradient(
+        circle at 96% -10%,
+        rgb(120 150 200 / 18%),
+        rgb(120 150 200 / 0%) 40%
+      ),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.2 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+      linear-gradient(180deg, #e6dfd0 0%, #d8cfbc 62%, #c7bba3 100%);
+    color: var(--chalk);
+    font-family: 'Yellowtail', 'Brush Script MT', cursive;
+  }
+
+  /* The glass, set into the painted sash with a line of putty. */
+  .pane {
+    position: absolute;
+    inset: var(--frame) var(--frame) var(--rail);
+    z-index: 1;
+    overflow: hidden;
+    border-radius: 2px;
+    background: #0a1222;
+    box-shadow:
+      0 0 0 2px #b9ad95,
+      0 0 0 3px rgb(90 74 56 / 35%),
+      0 -1px 0 4px rgb(255 255 255 / 28%);
+  }
+
+  .pane::after {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    box-shadow:
+      inset 0 0 0 1px rgb(0 0 0 / 35%),
+      inset 0 8px 18px -6px rgb(0 0 0 / 55%),
+      inset 0 -6px 14px -8px rgb(0 0 0 / 40%);
+    content: '';
+  }
+
+  .night,
+  .frost {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .night {
+    z-index: 0;
+  }
+
+  .frost {
+    z-index: 1;
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='10' fill='none' stroke='white' stroke-opacity='.85' stroke-width='1.5'/%3E%3C/svg%3E")
+        14 14,
+      crosshair;
+    touch-action: none;
+  }
+
+  .writing {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 1rem 0.75rem 6%;
+    pointer-events: none;
+  }
+
+  .rime h1 {
+    margin: 0;
+    color: var(--chalk);
+    font: inherit;
+    font-size: clamp(4.6rem, 30vw, 15.5rem);
+    font-weight: 400;
+    line-height: 1.15;
+    white-space: nowrap;
+    text-shadow: 0 0 0.3em rgb(160 190 230 / 40%);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem clamp(1.6rem, 7vw, 5rem);
+    align-items: baseline;
+    justify-content: center;
+    margin-top: clamp(0rem, 1.5vw, 1rem);
+  }
+
+  .links a {
+    padding: 0.05em 0.2em 0.2em;
+    border-radius: 0.3em;
+    color: var(--chalk);
+    font-size: clamp(2rem, 6.2vw, 3.6rem);
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  /* LinkedIn sits a little lower — written by hand, not typeset. */
+  .links a:last-child {
+    position: relative;
+    top: 0.18em;
+  }
+
+  .links a:focus-visible {
+    outline: 2px dashed rgb(240 246 255 / 85%);
+    outline-offset: 0.1em;
+  }
+
+  /* Once the canvas has wiped the words through the frost, the DOM text
+     steps aside and only keeps its box, its focus ring and its selection. */
+  .rime.is-live h1,
+  .rime.is-live .links a {
+    color: transparent;
+    text-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    .rime.is-live h1,
+    .rime.is-live .links a {
+      color: CanvasText;
+    }
+  }
+
+  /* The bottom rail of the sash, with two brass lifts. */
+  .rail {
+    position: absolute;
+    right: var(--frame);
+    bottom: 0;
+    left: var(--frame);
+    height: var(--rail);
+    pointer-events: none;
+  }
+
+  .rail::before {
+    position: absolute;
+    top: 0.55rem;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 55%),
+      rgb(80 64 44 / 22%)
+    );
+    content: '';
+  }
+
+  .lift {
+    position: absolute;
+    top: 1.15rem;
+    width: 2.6rem;
+    height: 0.7rem;
+    border-radius: 0.35rem 0.35rem 0.15rem 0.15rem;
+    background: linear-gradient(180deg, #f3d58b, #b98a3a 55%, #7d5a22);
+    box-shadow:
+      0 2px 3px rgb(60 40 10 / 45%),
+      inset 0 1px 0 rgb(255 245 210 / 80%);
+  }
+
+  .lift:first-child {
+    left: 18%;
+  }
+
+  .lift:last-child {
+    right: 18%;
+  }
+
+  .pencil {
+    position: absolute;
+    bottom: calc(var(--rail) * 0.5 - 1.6rem);
+    left: calc(var(--frame) + 1rem);
+    z-index: 2;
+    margin: 0;
+    color: rgb(74 60 44 / 72%);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 0.92rem;
+    font-style: italic;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+  }
+
+  @media (width < 900px) {
+    .pencil {
+      display: none;
+    }
+  }
+
+  @media (width < 560px) {
+    .lift {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  type Ctx = CanvasRenderingContext2D;
+
+  /** One straight piece of an ice fern, and when it grows. */
+  interface Seg {
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+    t: number;
+    level: number;
+  }
+
+  /** A word rasterised from the DOM and wiped through the frost. */
+  interface Word {
+    el: HTMLElement;
+    link: boolean;
+    size: number;
+    left: number;
+    right: number;
+    baseline: number;
+    ox: number;
+    oy: number;
+    w: number;
+    h: number;
+    ink: HTMLCanvasElement;
+    rim: HTMLCanvasElement;
+    start: number;
+    ms: number;
+    done: number;
+    finished: boolean;
+    hover: number;
+    target: number;
+  }
+
+  /** A bead of meltwater running down from a letter. */
+  interface Drip {
+    x: number;
+    y: number;
+    r: number;
+    len: number;
+    run: number;
+    v: number;
+    phase: number;
+    start: number;
+  }
+
+  interface Bulb {
+    x: number;
+    y: number;
+    r: number;
+    hue: string;
+    phase: number;
+    rate: number;
+  }
+
+  interface Flake {
+    x: number;
+    y: number;
+    r: number;
+    v: number;
+    sway: number;
+    phase: number;
+  }
+
+  const FERN = [
+    { colour: 'rgb(242 248 255 / 78%)', width: 1.35 },
+    { colour: 'rgb(232 242 255 / 58%)', width: 0.9 },
+    { colour: 'rgb(226 238 255 / 42%)', width: 0.6 },
+  ];
+  const BULBS = ['255 92 74', '255 196 84', '86 214 130', '96 166 255', '255 214 150'];
+  const GROW_SPEED = 0.24; // px per ms
+
+  function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const easeInOut = (t: number): number =>
+    t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+
+  function offscreen(): [HTMLCanvasElement, Ctx] | undefined {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    return ctx ? [canvas, ctx] : undefined;
+  }
+
+/** An out-of-focus light: a seven-bladed aperture with a brighter rim. */
+function bokeh(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  r: number,
+  rgb: string,
+  a: number,
+): void {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, `rgb(${rgb} / ${a * 0.5})`);
+  g.addColorStop(0.78, `rgb(${rgb} / ${a * 0.62})`);
+  g.addColorStop(0.93, `rgb(${rgb} / ${a})`);
+  g.addColorStop(1, `rgb(${rgb} / 0)`);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) {
+    const angle = 0.3 + (i / 7) * Math.PI * 2;
+    const px = x + Math.cos(angle) * r;
+    const py = y + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawBead(ctx: Ctx, d: Drip): void {
+  const rx = d.r * 0.95;
+  const ry = d.r * 1.15;
+  const g = ctx.createRadialGradient(d.x, d.y + ry * 0.3, 0, d.x, d.y, ry);
+  g.addColorStop(0, 'rgb(255 200 140 / 32%)');
+  g.addColorStop(0.6, 'rgb(12 18 34 / 30%)');
+  g.addColorStop(1, 'rgb(220 235 255 / 55%)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(d.x, d.y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgb(255 255 255 / 85%)';
+  ctx.beginPath();
+  ctx.arc(d.x - rx * 0.35, d.y - ry * 0.4, Math.max(0.7, d.r * 0.22), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+  function start(
+    root: HTMLElement,
+    pane: HTMLElement,
+    night: HTMLCanvasElement,
+    nctx: Ctx,
+    frost: HTMLCanvasElement,
+    fctx: Ctx,
+  ): void {
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const layers = [offscreen(), offscreen(), offscreen(), offscreen()];
+    const [baseL, bufL, maskL, tempL] = layers;
+    if (!baseL || !bufL || !maskL || !tempL) return;
+    const [base, bctx] = baseL;
+    const [buf, gctx] = bufL;
+    const [mask, mctx] = maskL;
+    const [temp, tctx] = tempL;
+
+    let W = 0;
+    let H = 0;
+    let dpr = 1;
+    let segs: Seg[] = [];
+    let segAt = 0;
+    let growStart = 0;
+    let words: Word[] = [];
+    let drips: Drip[] = [];
+    let bulbs: Bulb[] = [];
+    let flakes: Flake[] = [];
+    let lastWipe = -Infinity;
+    let tempDirty = false;
+    let fadeTick = 0;
+    let frame = 0;
+    let first = true;
+
+    // A soft dot, scaled up for every out-of-focus snowflake.
+    const dotL = offscreen();
+    if (dotL) {
+      const [dot, dctx] = dotL;
+      dot.width = dot.height = 32;
+      const g = dctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, 'rgb(255 255 255 / 100%)');
+      g.addColorStop(0.45, 'rgb(255 255 255 / 70%)');
+      g.addColorStop(1, 'rgb(255 255 255 / 0%)');
+      dctx.fillStyle = g;
+      dctx.fillRect(0, 0, 32, 32);
+    }
+
+    /** The street opposite, everything well out of focus. */
+    function paintStreet(rand: () => number): void {
+      const m = Math.min(W, H);
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const sky = bctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#060b17');
+      sky.addColorStop(0.5, '#0c1730');
+      sky.addColorStop(0.78, '#141a2c');
+      sky.addColorStop(1, '#1f2638');
+      bctx.fillStyle = sky;
+      bctx.fillRect(0, 0, W, H);
+
+      // Snow lying on the street catches the lamplight.
+      const ground = bctx.createLinearGradient(0, H * 0.8, 0, H);
+      ground.addColorStop(0, 'rgb(120 140 180 / 0%)');
+      ground.addColorStop(1, 'rgb(150 165 200 / 24%)');
+      bctx.fillStyle = ground;
+      bctx.fillRect(0, H * 0.8, W, H * 0.2);
+
+      bctx.save();
+      bctx.filter = `blur(${Math.max(4, m * 0.012)}px)`;
+      // The terrace opposite: a dark roofline and lit windows.
+      bctx.fillStyle = 'rgb(4 6 12 / 70%)';
+      bctx.beginPath();
+      bctx.moveTo(-20, H * 0.5);
+      for (let x = -20; x < W + 40; x += m * 0.22) {
+        const roof = H * (0.46 + 0.05 * rand());
+        bctx.lineTo(x, roof);
+        bctx.lineTo(x + m * 0.11, roof - m * 0.05);
+        bctx.lineTo(x + m * 0.22, roof);
+      }
+      bctx.lineTo(W + 40, H * 0.86);
+      bctx.lineTo(-20, H * 0.86);
+      bctx.closePath();
+      bctx.fill();
+
+      for (let x = m * 0.04; x < W; x += m * (0.14 + 0.06 * rand())) {
+        for (const row of [0.58, 0.72]) {
+          if (rand() < 0.35) continue;
+          const warm = rand() < 0.8;
+          bctx.fillStyle = warm
+            ? `rgb(255 ${170 + Math.round(rand() * 40)} 100 / ${0.22 + rand() * 0.3})`
+            : `rgb(150 190 255 / ${0.12 + rand() * 0.12})`;
+          bctx.beginPath();
+          bctx.roundRect(
+            x,
+            H * (row + rand() * 0.02),
+            m * 0.06,
+            m * 0.08,
+            m * 0.012,
+          );
+          bctx.fill();
+        }
+      }
+      bctx.restore();
+
+      bctx.globalCompositeOperation = 'lighter';
+      // Sodium lamps, near and far.
+      bokeh(bctx, W * 0.1, H * 0.28, m * 0.12, '255 168 70', 0.55);
+      bokeh(bctx, W * 0.92, H * 0.6, m * 0.085, '255 176 84', 0.5);
+      bokeh(bctx, W * 0.66, H * 0.52, m * 0.045, '255 190 110', 0.42);
+      // A lit tree in a window across the street.
+      const tx = W * 0.27;
+      const ty = H * 0.56;
+      for (let i = 0; i < 46; i++) {
+        const k = rand();
+        const y = ty + k * m * 0.28;
+        const x = tx + (rand() - 0.5) * k * m * 0.2;
+        bokeh(bctx, x, y, m * (0.012 + rand() * 0.01), '255 222 160', 0.5);
+      }
+      // Headlights far down the road.
+      for (let i = 0; i < 10; i++) {
+        bokeh(
+          bctx,
+          W * (0.45 + rand() * 0.5),
+          H * (0.84 + rand() * 0.05),
+          m * (0.008 + rand() * 0.012),
+          rand() < 0.5 ? '255 80 60' : '255 240 220',
+          0.55,
+        );
+      }
+      bctx.globalCompositeOperation = 'source-over';
+
+      // A string of fairy lights sagging across the eaves, right behind
+      // where the name is written.
+      bulbs = [];
+      const n = Math.max(18, Math.round(W / 34));
+      const sag = H * 0.26;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        bulbs.push({
+          x: -W * 0.04 + u * W * 1.08 + (rand() - 0.5) * 6,
+          y: H * 0.12 + 4 * sag * u * (1 - u) + (rand() - 0.5) * 6,
+          r: m * (0.03 + rand() * 0.02),
+          hue: BULBS[Math.floor(rand() * BULBS.length)] ?? '255 196 84',
+          phase: rand() * Math.PI * 2,
+          rate: 0.6 + rand() * 1.4,
+        });
+      }
+
+      flakes = [];
+      const count = Math.round((W * H) / 7000);
+      for (let i = 0; i < count; i++) {
+        const r = 0.8 + rand() ** 2 * 4.2;
+        flakes.push({
+          x: rand() * W,
+          y: rand() * H,
+          r,
+          v: 10 + r * 9,
+          sway: 6 + rand() * 18,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+    }
+
+    function drawNight(ctx: Ctx, now: number, snow: boolean): void {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(base, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'lighter';
+      const s = now / 1000;
+      for (const b of bulbs) {
+        const twinkle = still ? 1 : 0.78 + 0.22 * Math.sin(s * b.rate + b.phase);
+        bokeh(ctx, b.x, b.y, b.r, b.hue, 0.42 * twinkle);
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (!snow || !dotL) return;
+      const [dot] = dotL;
+      for (const f of flakes) {
+        const x = f.x + Math.sin(s * 0.7 + f.phase) * f.sway;
+        ctx.globalAlpha = 0.28 + f.r * 0.08;
+        ctx.drawImage(dot, x - f.r * 2, f.y - f.r * 2, f.r * 4, f.r * 4);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    /** A feathery ice fern: a stem with fronds at sixty degrees. */
+    function fern(
+      rand: () => number,
+      x: number,
+      y: number,
+      angle: number,
+      length: number,
+      level: number,
+      t0: number,
+      budget: number,
+    ): void {
+      const step = level === 0 ? 4 : 3;
+      const gap = level === 0 ? 7 : 6;
+      const bend = (rand() - 0.5) * 0.03;
+      let a = angle;
+      let dist = 0;
+      let px = x;
+      let py = y;
+      let nextBranch = gap * (1 + rand());
+      while (dist < length && segs.length < budget) {
+        a += bend + (rand() - 0.5) * 0.1;
+        const nx = px + Math.cos(a) * step;
+        const ny = py + Math.sin(a) * step;
+        segs.push({ x1: px, y1: py, x2: nx, y2: ny, t: t0 + dist / GROW_SPEED, level });
+        dist += step;
+        px = nx;
+        py = ny;
+        if (level < 2 && dist >= nextBranch) {
+          nextBranch += gap * (0.8 + rand() * 0.5);
+          const left = length - dist;
+          for (const side of [-1, 1]) {
+            if (rand() > (level === 0 ? 0.85 : 0.72)) continue;
+            const child = left * (0.28 + rand() * 0.22) * (level === 0 ? 1 : 0.7);
+            if (child < 5) continue;
+            fern(
+              rand,
+              px,
+              py,
+              a + side * (Math.PI / 3 + (rand() - 0.5) * 0.25),
+              child,
+              level + 1,
+              t0 + dist / GROW_SPEED,
+              budget,
+            );
+          }
+        }
+      }
+    }
+
+    /** Six-armed crystals scattered through the haze. */
+    function star(rand: () => number, x: number, y: number, r: number, t: number): void {
+      const turn = rand() * Math.PI;
+      for (let i = 0; i < 6; i++) {
+        const a = turn + (i * Math.PI) / 3;
+        const ex = x + Math.cos(a) * r;
+        const ey = y + Math.sin(a) * r;
+        segs.push({ x1: x, y1: y, x2: ex, y2: ey, t, level: 2 });
+        for (const k of [0.45, 0.7]) {
+          const bx = x + Math.cos(a) * r * k;
+          const by = y + Math.sin(a) * r * k;
+          for (const side of [-1, 1]) {
+            const ba = a + (side * Math.PI) / 3;
+            const bl = r * (1 - k) * 0.6;
+            segs.push({
+              x1: bx,
+              y1: by,
+              x2: bx + Math.cos(ba) * bl,
+              y2: by + Math.sin(ba) * bl,
+              t,
+              level: 2,
+            });
+          }
+        }
+      }
+    }
+
+    function growFerns(rand: () => number): void {
+      segs = [];
+      segAt = 0;
+      const m = Math.min(W, H);
+      const budget = Math.min(90_000, Math.round((W * H) / 9));
+      const seeds: [number, number, number, number, number][] = [];
+      const along = (
+        count: number,
+        at: (u: number) => [number, number],
+        inward: number,
+        min: number,
+        max: number,
+      ): void => {
+        for (let i = 0; i < count; i++) {
+          const [x, y] = at((i + rand()) / count);
+          const angle = inward + (rand() - 0.5) * 1.1;
+          seeds.push([x, y, angle, m * (min + rand() * (max - min)), rand() * 380]);
+        }
+      };
+      // Frost forms first where the glass is coldest: the bottom and corners.
+      along(Math.ceil(W / 70), (u) => [u * W, H + 2], -Math.PI / 2, 0.2, 0.5);
+      along(Math.ceil(W / 120), (u) => [u * W, -2], Math.PI / 2, 0.1, 0.26);
+      along(Math.ceil(H / 90), (u) => [-2, u * H], 0, 0.12, 0.34);
+      along(Math.ceil(H / 90), (u) => [W + 2, u * H], Math.PI, 0.12, 0.34);
+      const corners: [number, number, number][] = [
+        [0, H, -Math.PI / 4],
+        [W, H, (-3 * Math.PI) / 4],
+        [0, 0, Math.PI / 4],
+        [W, 0, (3 * Math.PI) / 4],
+      ];
+      for (const [x, y, a] of corners) {
+        for (let i = 0; i < 3; i++) {
+          seeds.push([x, y, a + (rand() - 0.5) * 0.9, m * (0.35 + rand() * 0.3), rand() * 200]);
+        }
+      }
+      // Interleave the stems so the budget is spent all round the frame.
+      seeds.sort(() => rand() - 0.5);
+      const per = Math.floor(budget / seeds.length);
+      for (const [x, y, a, length, delay] of seeds) {
+        fern(rand, x, y, a, length, 0, delay, Math.min(budget, segs.length + per));
+      }
+      const stars = Math.round((W * H) / 26000);
+      for (let i = 0; i < stars; i++) {
+        star(rand, rand() * W, rand() * H, 3 + rand() * 9, 200 + rand() * 1400);
+      }
+      segs.sort((p, q) => p.t - q.t);
+    }
+
+    /** Stroke every fern segment that has grown by `until`. */
+    function drawSegs(until: number): void {
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.lineCap = 'round';
+      const paths = FERN.map(() => new Path2D());
+      let any = false;
+      for (; segAt < segs.length; segAt++) {
+        const s = segs[segAt];
+        if (!s || s.t > until) break;
+        const path = paths[s.level];
+        if (!path) continue;
+        path.moveTo(s.x1, s.y1);
+        path.lineTo(s.x2, s.y2);
+        any = true;
+      }
+      if (!any) return;
+      FERN.forEach((style, i) => {
+        const path = paths[i];
+        if (!path) return;
+        gctx.strokeStyle = style.colour;
+        gctx.lineWidth = style.width;
+        gctx.stroke(path);
+      });
+    }
+
+    /** The frost itself: a blurred copy of the street under a cold haze. */
+    function paintHaze(rand: () => number): void {
+      gctx.setTransform(1, 0, 0, 1, 0, 0);
+      gctx.clearRect(0, 0, buf.width, buf.height);
+      const m = Math.min(W, H);
+      gctx.filter = `blur(${Math.round(m * 0.03)}px)`;
+      drawNight(gctx, 0, false);
+      gctx.filter = 'none';
+
+      const hazeL = offscreen();
+      const noiseL = offscreen();
+      if (!hazeL || !noiseL) return;
+      const [haze, hctx] = hazeL;
+      const [noise, nctx2] = noiseL;
+      haze.width = buf.width;
+      haze.height = buf.height;
+      hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const g = hctx.createRadialGradient(
+        W / 2,
+        H * 0.44,
+        0,
+        W / 2,
+        H * 0.44,
+        Math.hypot(W, H) * 0.56,
+      );
+      g.addColorStop(0, 'rgb(140 158 186 / 40%)');
+      g.addColorStop(0.5, 'rgb(150 168 194 / 48%)');
+      g.addColorStop(0.85, 'rgb(180 196 220 / 74%)');
+      g.addColorStop(1, 'rgb(205 218 236 / 88%)');
+      hctx.fillStyle = g;
+      hctx.fillRect(0, 0, W, H);
+
+      // Thinner and thicker patches where the breath of the room settled.
+      noise.width = 18;
+      noise.height = 12;
+      const img = nctx2.createImageData(18, 12);
+      for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i + 3] = Math.round(rand() ** 2 * 255);
+      }
+      nctx2.putImageData(img, 0, 0);
+      hctx.globalCompositeOperation = 'destination-out';
+      hctx.globalAlpha = 0.3;
+      hctx.imageSmoothingQuality = 'high';
+      hctx.drawImage(noise, 0, 0, W, H);
+      hctx.globalAlpha = 1;
+      hctx.globalCompositeOperation = 'source-over';
+
+      // Grain: the tiny facets of the frost catching the light.
+      const grains = Math.round((W * H) / 90);
+      for (let i = 0; i < grains; i++) {
+        hctx.fillStyle = `rgb(240 247 255 / ${0.1 + rand() * 0.35})`;
+        const s = 0.5 + rand() * 1.1;
+        hctx.fillRect(rand() * W, rand() * H, s, s);
+      }
+
+      gctx.drawImage(haze, 0, 0);
+    }
+
+    /** Rasterise each DOM word: the wiped stroke, and the ridge around it. */
+    function measureWords(t0: number): void {
+      const paneBox = pane.getBoundingClientRect();
+      const els = [...root.querySelectorAll<HTMLElement>('[data-write]')];
+      const timing: [number, number][] = [
+        [250, 1000],
+        [1320, 330],
+        [1700, 380],
+      ];
+      words = [];
+      els.forEach((el, i) => {
+        const text = el.textContent ?? '';
+        const node = el.firstChild;
+        if (!node) return;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const box = range.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        const size = parseFloat(style.fontSize);
+        const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const probe = offscreen();
+        if (!probe) return;
+        const [, pctx] = probe;
+        pctx.font = font;
+        const metrics = pctx.measureText(text);
+        const left = box.left - paneBox.left;
+        const baseline = box.top - paneBox.top + metrics.fontBoundingBoxAscent;
+        const pad = size * 0.25;
+        const ox = left - pad;
+        const oy = box.top - paneBox.top - pad;
+        const w = box.width + pad * 2;
+        const h = box.height + pad * 2;
+
+        const inkL = offscreen();
+        const rimL = offscreen();
+        if (!inkL || !rimL) return;
+        const [ink, ictx] = inkL;
+        const [rim, rctx] = rimL;
+        for (const c of [ink, rim]) {
+          c.width = Math.ceil(w * dpr);
+          c.height = Math.ceil(h * dpr);
+        }
+        const rand = mulberry32(0x5eed + i * 101);
+        for (const ctx of [ictx, rctx]) {
+          ctx.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr);
+          ctx.font = font;
+          ctx.textBaseline = 'alphabetic';
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = '#fff';
+        }
+        // A fingertip is broader than the pen the face was drawn with, and
+        // its edge is soft and uneven.
+        ictx.lineWidth = size * 0.016;
+        ictx.globalAlpha = 0.94;
+        ictx.fillText(text, left, baseline);
+        ictx.strokeText(text, left, baseline);
+        ictx.globalAlpha = 0.2;
+        ictx.lineWidth = size * 0.03;
+        for (let k = 0; k < 6; k++) {
+          const jx = (rand() - 0.5) * size * 0.012;
+          const jy = (rand() - 0.5) * size * 0.012;
+          ictx.strokeText(text, left + jx, baseline + jy);
+        }
+        // Frost pushed aside by the finger piles up as a bright ridge.
+        rctx.filter = `blur(${Math.max(1, size * 0.012)}px)`;
+        rctx.globalAlpha = 0.3;
+        rctx.lineWidth = size * 0.06;
+        rctx.strokeText(text, left, baseline);
+        rctx.filter = 'none';
+
+        const [at, ms] = timing[i] ?? [2000, 400];
+        words.push({
+          el,
+          link: el.tagName === 'A',
+          size,
+          left: box.left - paneBox.left,
+          right: box.right - paneBox.left,
+          baseline,
+          ox,
+          oy,
+          w,
+          h,
+          ink,
+          rim,
+          start: t0 + at,
+          ms,
+          done: ox,
+          finished: false,
+          hover: 0,
+          target: 0,
+        });
+      });
+    }
+
+    const snap = (v: number): number => Math.round(v * dpr) / dpr;
+
+    function writeWords(now: number): boolean {
+      let busy = false;
+      for (const word of words) {
+        if (word.finished) continue;
+        busy = true;
+        if (now < word.start) continue;
+        const k = Math.min(1, (now - word.start) / word.ms);
+        const x = snap(word.ox + word.w * easeInOut(k));
+        if (x > word.done) {
+          for (const [ctx, img] of [
+            [mctx, word.ink],
+            [gctx, word.rim],
+          ] as const) {
+            ctx.save();
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.beginPath();
+            ctx.rect(word.done, word.oy, x - word.done, word.h);
+            ctx.clip();
+            ctx.drawImage(img, word.ox, word.oy, word.w, word.h);
+            ctx.restore();
+          }
+          word.done = x;
+        }
+        if (k >= 1) {
+          word.finished = true;
+          spawnDrips(word, now);
+        }
+      }
+      return busy;
+    }
+
+    /** Find the lowest wiped pixel under a few columns and let water run. */
+    function spawnDrips(word: Word, now: number): void {
+      const rand = mulberry32(Math.round(word.left * 7 + word.baseline));
+      const count = word.link ? 0 : Math.max(2, Math.min(5, Math.round(word.w / 120)));
+      const x0 = Math.floor(word.ox * dpr);
+      const y0 = Math.floor(word.oy * dpr);
+      const pw = Math.max(1, Math.floor(word.w * dpr));
+      const ph = Math.max(1, Math.floor(word.h * dpr));
+      const data = mctx.getImageData(x0, y0, pw, ph).data;
+      const taken: number[] = [];
+      for (let tries = 0; tries < 40 && taken.length < count; tries++) {
+        const x = word.left + (0.04 + rand() * 0.92) * (word.right - word.left);
+        if (taken.some((t) => Math.abs(t - x) < word.size * 0.35)) continue;
+        const col = Math.round((x - word.ox) * dpr);
+        let lowest = -1;
+        for (let row = ph - 1; row >= 0; row--) {
+          if ((data[(row * pw + col) * 4 + 3] ?? 0) > 200) {
+            lowest = row;
+            break;
+          }
+        }
+        if (lowest < 0) continue;
+        const y = word.oy + lowest / dpr;
+        if (Math.abs(y - word.baseline) > word.size * 0.1) continue;
+        taken.push(x);
+        const r = word.size * (word.link ? 0.03 : 0.016) + rand() * 1.5;
+        drips.push({
+          x,
+          y: y - r,
+          r: Math.max(2, Math.min(5.5, r)),
+          len: word.size * (word.link ? 0.25 : 0.08 + rand() * 0.16),
+          run: 0,
+          v: 0,
+          phase: rand() * 10,
+          start: now + rand() * 700,
+        });
+      }
+    }
+
+    function runDrips(now: number, dt: number): boolean {
+      let busy = false;
+      mctx.save();
+      mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mctx.strokeStyle = '#fff';
+      mctx.lineCap = 'round';
+      for (const d of drips) {
+        if (d.run >= d.len || now < d.start) {
+          busy ||= now < d.start;
+          continue;
+        }
+        busy = true;
+        // Water gathers, lets go, slows as the bead thins out.
+        const left = 1 - d.run / d.len;
+        const surge = 0.55 + 0.45 * Math.sin((now - d.start) / 140 + d.phase);
+        d.v = (18 + 70 * left) * surge * left ** 0.3;
+        const step = Math.min(d.len - d.run, (d.v * dt) / 1000);
+        const nx = d.x + Math.sin(d.y * 0.09 + d.phase) * 0.12;
+        mctx.lineWidth = d.r * 0.8;
+        mctx.beginPath();
+        mctx.moveTo(d.x, d.y);
+        mctx.lineTo(nx, d.y + step);
+        mctx.stroke();
+        d.x = nx;
+        d.y += step;
+        d.run += step;
+      }
+      mctx.restore();
+      return busy;
+    }
+
+    function composite(): void {
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
+      fctx.globalCompositeOperation = 'source-over';
+      fctx.clearRect(0, 0, frost.width, frost.height);
+      fctx.drawImage(buf, 0, 0);
+      fctx.globalCompositeOperation = 'destination-out';
+      fctx.drawImage(mask, 0, 0);
+      fctx.drawImage(temp, 0, 0);
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fctx.lineCap = 'round';
+      fctx.strokeStyle = '#fff';
+      // A finger underline under a link while it is pointed at or focused.
+      for (const word of words) {
+        if (!word.link || word.hover < 0.01) continue;
+        const y = word.baseline + word.size * 0.2;
+        const x1 = word.left - word.size * 0.05;
+        const x2 = x1 + (word.right - word.left + word.size * 0.15) * word.hover;
+        fctx.lineWidth = word.size * 0.1;
+        fctx.beginPath();
+        fctx.moveTo(x1, y);
+        fctx.quadraticCurveTo((x1 + x2) / 2, y + word.size * 0.06, x2, y - word.size * 0.03);
+        fctx.stroke();
+      }
+      fctx.globalCompositeOperation = 'source-over';
+      for (const d of drips) drawBead(fctx, d);
+    }
+
+    /** Wiped patches fog back over, a little at a time. */
+    function refreeze(now: number): boolean {
+      if (!tempDirty) return false;
+      if (now - lastWipe > 14_000) {
+        tctx.setTransform(1, 0, 0, 1, 0, 0);
+        tctx.clearRect(0, 0, temp.width, temp.height);
+        tempDirty = false;
+        return true;
+      }
+      if (now - lastWipe < 2200 || ++fadeTick % 4 !== 0) return true;
+      tctx.setTransform(1, 0, 0, 1, 0, 0);
+      tctx.globalCompositeOperation = 'destination-out';
+      tctx.fillStyle = 'rgb(0 0 0 / 5%)';
+      tctx.fillRect(0, 0, temp.width, temp.height);
+      tctx.globalCompositeOperation = 'source-over';
+      return true;
+    }
+
+    let last = 0;
+    let frostBusy = true;
+
+    function tick(now: number): void {
+      frame = 0;
+      const dt = Math.min(64, last ? now - last : 16);
+      last = now;
+      let busy = false;
+      if (!still) {
+        for (const f of flakes) {
+          f.y += (f.v * dt) / 1000;
+          if (f.y > H + 10) {
+            f.y = -10;
+            f.x = Math.random() * W;
+          }
+        }
+        drawNight(nctx, now, true);
+        busy = true;
+      }
+      if (frostBusy) {
+        drawSegs(now - growStart);
+        const writing = writeWords(now);
+        const dripping = runDrips(now, dt);
+        frostBusy = writing || dripping || segAt < segs.length;
+      }
+      let hovering = false;
+      for (const word of words) {
+        if (!word.link) continue;
+        const goal = word.target;
+        if (Math.abs(goal - word.hover) > 0.002) {
+          word.hover += (goal - word.hover) * (still ? 1 : Math.min(1, dt / 90));
+          hovering = true;
+        } else {
+          word.hover = goal;
+        }
+      }
+      const fading = still ? false : refreeze(now);
+      composite();
+      if (busy || frostBusy || hovering || fading) schedule();
+    }
+
+    function schedule(): void {
+      if (frame === 0) frame = requestAnimationFrame(tick);
+    }
+
+    function build(animate: boolean): void {
+      const box = pane.getBoundingClientRect();
+      W = Math.max(1, box.width);
+      H = Math.max(1, box.height);
+      // Keep each layer under ~4 megapixels, even on a big retina screen.
+      dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(4e6 / (W * H)));
+      for (const c of [night, frost, base, buf, mask, temp]) {
+        c.width = Math.round(W * dpr);
+        c.height = Math.round(H * dpr);
+      }
+      const rand = mulberry32(0x21dec);
+      paintStreet(rand);
+      drawNight(nctx, performance.now(), true);
+      paintHaze(rand);
+      growFerns(rand);
+      drips = [];
+      tempDirty = false;
+
+      const now = performance.now();
+      growStart = animate ? now : now - 1e9;
+      measureWords(animate ? now : now - 1e9);
+      if (!animate) {
+        drawSegs(Infinity);
+        writeWords(now);
+        // Let the water finish running before anyone sees it.
+        for (const d of drips) d.start = now;
+        for (let i = 0; i < 2000 && runDrips(now + i * 16, 16); i++);
+      }
+      frostBusy = true;
+      root.classList.add('is-live');
+      composite();
+      schedule();
+    }
+
+    // Pointer: a fingertip drawn through the frost.
+    let finger: { id: number; x: number; y: number } | undefined;
+
+    function point(event: PointerEvent): [number, number] {
+      const rect = frost.getBoundingClientRect();
+      return [event.clientX - rect.left, event.clientY - rect.top];
+    }
+
+    function wipe(x0: number, y0: number, x1: number, y1: number): void {
+      tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      tctx.lineCap = 'round';
+      tctx.lineJoin = 'round';
+      tctx.strokeStyle = '#fff';
+      for (const [width, alpha] of [
+        [28, 0.35],
+        [20, 0.95],
+      ] as const) {
+        tctx.globalAlpha = alpha;
+        tctx.lineWidth = width;
+        tctx.beginPath();
+        tctx.moveTo(x0, y0);
+        tctx.lineTo(x1, y1);
+        tctx.stroke();
+      }
+      tctx.globalAlpha = 1;
+      tempDirty = true;
+      lastWipe = performance.now();
+      schedule();
+    }
+
+    frost.addEventListener('pointerdown', (event) => {
+      const [x, y] = point(event);
+      finger = { id: event.pointerId, x, y };
+      frost.setPointerCapture(event.pointerId);
+      wipe(x, y, x + 0.01, y);
+    });
+
+    frost.addEventListener('pointermove', (event) => {
+      if (!finger || finger.id !== event.pointerId) return;
+      const [x, y] = point(event);
+      wipe(finger.x, finger.y, x, y);
+      finger.x = x;
+      finger.y = y;
+    });
+
+    const lift = (event: PointerEvent): void => {
+      if (finger?.id === event.pointerId) finger = undefined;
+    };
+    frost.addEventListener('pointerup', lift);
+    frost.addEventListener('pointercancel', lift);
+
+    root.querySelectorAll<HTMLAnchorElement>('a[data-write]').forEach((a) => {
+      const set = (on: boolean) => () => {
+        const word = words.find((w) => w.el === a);
+        if (!word) return;
+        word.target = on || a.matches(':focus-visible, :hover') ? 1 : 0;
+        schedule();
+      };
+      a.addEventListener('pointerenter', set(true));
+      a.addEventListener('pointerleave', set(false));
+      a.addEventListener('focus', set(true));
+      a.addEventListener('blur', set(false));
+    });
+
+    let resizeTimer = 0;
+    let lastSize = '';
+    new ResizeObserver(() => {
+      const box = pane.getBoundingClientRect();
+      const size = `${Math.round(box.width)}x${Math.round(box.height)}`;
+      if (size === lastSize) return;
+      lastSize = size;
+      if (first) {
+        first = false;
+        build(!still);
+        return;
+      }
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => build(false), 160);
+    }).observe(pane);
+  }
+
+  async function boot(): Promise<void> {
+    const root = document.querySelector<HTMLElement>('[data-rime]');
+    const pane = root?.querySelector<HTMLElement>('[data-pane]');
+    const night = root?.querySelector<HTMLCanvasElement>('[data-night]');
+    const frost = root?.querySelector<HTMLCanvasElement>('[data-frost]');
+    const nctx = night?.getContext('2d');
+    const fctx = frost?.getContext('2d');
+    if (!root || !pane || !night || !frost || !nctx || !fctx) return;
+    // The words are measured from the real face; never from the fallback.
+    try {
+      await Promise.race([
+        document.fonts.load('400 100px Yellowtail', 'tayles GitHub LinkedIn'),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
+    } catch {
+      // Measure whatever face did load.
+    }
+    start(root, pane, night, nctx, frost, fctx);
+  }
+
+  void boot();
+</script>
