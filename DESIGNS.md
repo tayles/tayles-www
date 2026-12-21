@@ -7,8 +7,20 @@
 generated, screenshotted and merged automatically. Every design it has ever
 worn stays online at its own URL. Newest first.
 
-**22 designs** ·
+**23 designs** ·
 [Browse them live](https://tayles.co.uk/designs)
+
+---
+
+## Rime
+
+21 December 2026 · `rime`
+
+A sash window on the longest night of the year — feathery ice ferns grow in from the cold frame, and the name has been written through the frost with a fingertip, so a blurred street of fairy lights and falling snow shows through the letters while meltwater runs down from them. Drag across the glass to draw in it; it slowly fogs back over.
+
+[![Rime](src/designs/rime/screenshot.webp)](src/designs/rime/)
+
+[Live](https://tayles.co.uk/designs/rime) · [Source](src/designs/rime/index.astro) · `frost` `winter` `window` `bokeh` `handwriting` `script` `canvas` `night`
 
 ---
 
