@@ -7,8 +7,20 @@
 generated, screenshotted and merged automatically. Every design it has ever
 worn stays online at its own URL. Newest first.
 
-**23 designs** ·
+**24 designs** ·
 [Browse them live](https://tayles.co.uk/designs)
+
+---
+
+## Hologram
+
+28 December 2026 · `hologram`
+
+A dark security card held up to the light — the name is foil-stamped beside a guilloché rosette, wave bands and a microtext border, and every engraved hairline flashes through the rainbow as the card tilts in the hand or follows the cursor. A kinegram seal sits at the heart of the rosette, and the links are two foil-edged panels.
+
+[![Hologram](src/designs/hologram/screenshot.webp)](src/designs/hologram/)
+
+[Live](https://tayles.co.uk/designs/hologram) · [Source](src/designs/hologram/index.astro) · `holographic` `iridescent` `guilloche` `foil` `3d-tilt` `canvas` `cursor`
 
 ---
 
